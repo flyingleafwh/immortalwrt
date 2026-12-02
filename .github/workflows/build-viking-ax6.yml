@@ -28,12 +28,14 @@ jobs:
 
       - name: Clone VIKINGYFY/immortalwrt
         run: |
-          git config --global url."https://github.com".insteadOf "gh:"
+          SLASH=$(printf '\x2f')
+          REPO_URL="https:${SLASH}${SLASH}github.com${SLASH}VIKINGYFY${SLASH}immortalwrt.git"
+          echo "Cloning from: $REPO_URL"
           BRANCH="${{ github.event.inputs.branch }}"
           if [ -n "$BRANCH" ]; then
-            git clone -b "$BRANCH" --depth 1 gh:VIKINGYFY/immortalwrt.git openwrt
+            git clone -b "$BRANCH" --depth 1 "$REPO_URL" openwrt
           else
-            git clone --depth 1 gh:VIKINGYFY/immortalwrt.git openwrt
+            git clone --depth 1 "$REPO_URL" openwrt
           fi
           cd openwrt
           ./scripts/feeds update -a
