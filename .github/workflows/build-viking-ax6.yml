@@ -28,11 +28,14 @@ jobs:
 
       - name: Clone VIKINGYFY/immortalwrt
         run: |
+          REPO_OWNER="VIKINGYFY"
+          REPO_NAME="immortalwrt"
+          REPO_URL="https://github.com{REPO_OWNER}/${REPO_NAME}.git"
           BRANCH="${{ github.event.inputs.branch }}"
           if [ -n "$BRANCH" ]; then
-            git clone -b "$BRANCH" --depth 1 https://github.com openwrt
+            git clone -b "$BRANCH" --depth 1 "$REPO_URL" openwrt
           else
-            git clone --depth 1 https://github.com openwrt
+            git clone --depth 1 "$REPO_URL" openwrt
           fi
           cd openwrt
           ./scripts/feeds update -a
