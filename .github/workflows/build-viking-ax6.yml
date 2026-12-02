@@ -28,14 +28,28 @@ jobs:
 
       - name: Clone VIKINGYFY/immortalwrt
         run: |
-          git clone -b ${{ github.event.inputs.branch }} --single-branch https://github.com/VIKINGYFY/immortalwrt.git openwrt
+          git clone -b ${{ github.event.inputs.branch }} --single-branch https://github.com openwrt
           cd openwrt
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Apply custom config
+      - name: Apply custom config & set default IP to 10.0.0.1
         run: |
           cd openwrt
+          # 1. 替换源码默认 IP（兼容 192.168.1.1 和 192.168.10.1）
+          sed -i 's/192\.168\.1\.1/10.0.0.1/g' package/base-files/files/bin/config_generate
+          sed -i 's/192\.168\.10\.1/10.0.0.1/g' package/base-files/files/bin/config_generate
+
+          # 2. 注入首次启动初始化脚本，双重保险锁定 LAN 口 IP 为 10.0.0.1
+          mkdir -p files/etc/uci-defaults
+          cat << 'EOF' > files/etc/uci-defaults/99-custom-ip
+          uci set network.lan.ipaddr='10.0.0.1'
+          uci commit network
+          exit 0
+          EOF
+          chmod +x files/etc/uci-defaults/99-custom-ip
+
+          # 3. 应用机型与插件配置
           cp ../ax6-viking.config .config
           make defconfig
 
