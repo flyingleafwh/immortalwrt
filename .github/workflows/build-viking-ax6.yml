@@ -4,16 +4,16 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: 'VIKINGYFY/immortalwrt 分支名 (默认为 owrt)'
-        required: true
-        default: 'owrt'
+        description: '源码分支名 (留空则自动使用仓库默认主分支)'
+        required: false
+        default: ''
 
 jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Free up disk space
         run: |
@@ -28,7 +28,12 @@ jobs:
 
       - name: Clone VIKINGYFY/immortalwrt
         run: |
-          git clone -b ${{ github.event.inputs.branch }} --single-branch https://github.com openwrt
+          BRANCH="${{ github.event.inputs.branch }}"
+          if [ -n "$BRANCH" ]; then
+            git clone -b "$BRANCH" --depth 1 https://github.com openwrt
+          else
+            git clone --depth 1 https://github.com openwrt
+          fi
           cd openwrt
           ./scripts/feeds update -a
           ./scripts/feeds install -a
@@ -40,7 +45,7 @@ jobs:
           sed -i 's/192\.168\.1\.1/10.0.0.1/g' package/base-files/files/bin/config_generate
           sed -i 's/192\.168\.10\.1/10.0.0.1/g' package/base-files/files/bin/config_generate
 
-          # 2. 注入首次启动初始化脚本，双重保险锁定 LAN 口 IP 为 10.0.0.1
+          # 2. 注入首次启动初始化脚本，锁定 LAN 口 IP 为 10.0.0.1
           mkdir -p files/etc/uci-defaults
           cat << 'EOF' > files/etc/uci-defaults/99-custom-ip
           uci set network.lan.ipaddr='10.0.0.1'
