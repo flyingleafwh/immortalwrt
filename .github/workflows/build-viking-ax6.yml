@@ -41,17 +41,18 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Apply custom config & set default IP to 10.0.0.1
+      - name: Apply custom config & set default IP to 10.0.0.1/24
         run: |
           cd openwrt
           # 1. 替换源码默认 IP 为 10.0.0.1（兼容 192.168.1.1 和 192.168.10.1）
           sed -i 's/192\.168\.1\.1/10.0.0.1/g' package/base-files/files/bin/config_generate
           sed -i 's/192\.168\.10\.1/10.0.0.1/g' package/base-files/files/bin/config_generate
 
-          # 2. 注入首次启动初始化脚本，锁定 LAN 口 IP 为 10.0.0.1
+          # 2. 注入首次启动初始化脚本，强制锁定 LAN 口 IP 为 10.0.0.1 且掩码为 255.255.255.0
           mkdir -p files/etc/uci-defaults
           cat << 'EOF' > files/etc/uci-defaults/99-custom-ip
           uci set network.lan.ipaddr='10.0.0.1'
+          uci set network.lan.netmask='255.255.255.0'
           uci commit network
           exit 0
           EOF
@@ -61,7 +62,7 @@ jobs:
           cat << 'EOF' > .config
           CONFIG_TARGET_qualcommax=y
           CONFIG_TARGET_qualcommax_ipq807x=y
-          CONFIG_TARGET_qualcommax_ipq807x_DEVICE_redmi_ax6-stock=y
+          CONFIG_TARGET_qualcommax_ipq807x_DEVICE_redmi_ax6=y
 
           # 1GB 硬改内存优化档位
           CONFIG_NSS_MEM_PROFILE_Medium=y
@@ -103,11 +104,12 @@ jobs:
           make -j$(nproc) || make -j1 V=s
 
       - name: Upload firmware to Release
-        uses: softprops/action-gh-release@v2
         if: success()
-        with:
-          tag_name: ax6-viking-${{ github.run_number }}
-          name: Redmi AX6 VIKINGYFY NSS (#${{ github.run_number }})
-          files: |
-            openwrt/bin/targets/qualcommax/ipq807x/*redmi_ax6*sysupgrade.bin
-            openwrt/bin/targets/qualcommax/ipq807x/*redmi_ax6*factory.ubi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "ax6-viking-${{ github.run_number }}" \
+            openwrt/bin/targets/qualcommax/ipq807x/*redmi_ax6*sysupgrade.bin \
+            openwrt/bin/targets/qualcommax/ipq807x/*redmi_ax6*factory.ubi \
+            --title "Redmi AX6 VIKINGYFY NSS (#${{ github.run_number }})" \
+            --notes "Built with VIKINGYFY/immortalwrt (1GB RAM + AdGuardHome + IP 10.0.0.1/24)"
