@@ -1,4 +1,4 @@
-name: Build Redmi AX6 (VIKINGYFY NSS)
+name: Build Redmi AX6 no ad (VIKINGYFY NSS)
 
 on:
   workflow_dispatch:
